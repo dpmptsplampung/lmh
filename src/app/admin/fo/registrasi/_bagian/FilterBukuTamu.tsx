@@ -14,11 +14,14 @@ export interface FilterBukuTamuProps {
   onRentang: (r: { dari: string; sampai: string }) => void;
   onCari: (nilai: string) => void;
   onHariIni: () => void;
+  /** Hapus filter tanggal dan pencarian: tampilkan semua tamu. */
+  onSemua: () => void;
 }
 
-// Filter tanggal + pencarian. Tanpa query dan tanpa state sendiri: semuanya dari props.
-export default function FilterBukuTamu({ dari, sampai, cari, q, onRentang, onCari, onHariIni }: FilterBukuTamuProps) {
+// Filter tanggal (opsional) + pencarian. Tanpa query dan tanpa state sendiri: semuanya dari props.
+export default function FilterBukuTamu({ dari, sampai, cari, q, onRentang, onCari, onHariIni, onSemua }: FilterBukuTamuProps) {
   const hariIniSaja = dari === todayWIB() && sampai === todayWIB();
+  const tanpaFilter = !dari && !sampai && !cari && !q;
   return (
     <div className={styles.filter} role="search" aria-label="Filter buku tamu">
       <PemilihRentang dari={dari} sampai={sampai} max={todayWIB()} label="Rentang tanggal buku tamu" onUbah={onRentang} />
@@ -30,11 +33,12 @@ export default function FilterBukuTamu({ dari, sampai, cari, q, onRentang, onCar
           className="form-input"
           value={cari}
           maxLength={100}
-          placeholder="Nama, asal, atau yang ditemui"
+          placeholder="Nama, asal, yang ditemui, atau keperluan"
           onChange={(e) => onCari(e.target.value)}
         />
       </div>
       <Tombol varian="sekunder" onClick={onHariIni} disabled={hariIniSaja && !cari && !q}>Hari ini</Tombol>
+      <Tombol varian="sekunder" onClick={onSemua} disabled={tanpaFilter}>Tampilkan semua</Tombol>
     </div>
   );
 }

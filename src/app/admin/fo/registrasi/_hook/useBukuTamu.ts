@@ -1,11 +1,10 @@
 'use client';
 
-// State, efek, dan aksi tab Buku Tamu: daftar ber-filter (tanggal + pencarian), halaman, catat tamu, catat keluar.
-// Tanpa JSX. Jawaban basi dibuang lewat nomor permintaan.
+// State, efek, dan aksi Buku Tamu: daftar ber-filter (tanggal opsional + pencarian), halaman, catat tamu.
+// Bawaan tanpa tanggal = semua tamu (seperti buku). Tanpa JSX. Jawaban basi dibuang lewat nomor permintaan.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
 import {
-  catatKeluar as apiCatatKeluar,
   catatTamu,
   LIMIT_BUKU_TAMU,
   muatBukuTamu,
@@ -14,7 +13,7 @@ import {
   type TamuBuku,
 } from '@/lib/data/buku-tamu';
 import { todayWIB } from '@/lib/time';
-import { galatRentang, perluResetKeHariIni } from '../_logika/bukuTamu';
+import { galatRentang, perluResetFilter } from '../_logika/bukuTamu';
 
 const JEDA_CARI_MS = 300;
 
@@ -23,13 +22,12 @@ export function useBukuTamu() {
   const [items, setItems] = useState<TamuBuku[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(0);
-  const [dari, setDari] = useState(todayWIB);
-  const [sampai, setSampai] = useState(todayWIB);
+  const [dari, setDari] = useState('');
+  const [sampai, setSampai] = useState('');
   const [cari, setCari] = useState('');
   const [q, setQ] = useState('');
   const [memuat, setMemuat] = useState(true);
   const [galatMuat, setGalatMuat] = useState('');
-  const [sedangKeluar, setSedangKeluar] = useState<ReadonlySet<string>>(new Set());
   const permintaan = useRef(0);
 
   const galatTanggal = galatRentang(dari, sampai);
@@ -73,14 +71,15 @@ export function useBukuTamu() {
     setPage(0);
   }, []);
 
-  const hariIni = useCallback(() => {
-    const h = todayWIB();
-    setDari(h);
-    setSampai(h);
+  const aturFilter = useCallback((d: string, s: string) => {
+    setDari(d);
+    setSampai(s);
     setCari('');
     setQ('');
     setPage(0);
   }, []);
+  const hariIni = useCallback(() => aturFilter(todayWIB(), todayWIB()), [aturFilter]);
+  const semua = useCallback(() => aturFilter('', ''), [aturFilter]);
 
   /** Melempar Error(pesan) bila gagal agar formulir menampilkannya di tempat. */
   const catat = useCallback(async (masukan: MasukanTamu) => {
@@ -88,31 +87,14 @@ export function useBukuTamu() {
     if (hasil.error !== null) throw new Error(hasil.error);
     toast('Tamu dicatat.', 'success');
     // Tamu baru bertanggal hari ini: pastikan terlihat di daftar.
-    if (perluResetKeHariIni({ dari, sampai, q }, todayWIB())) { hariIni(); return; }
+    if (perluResetFilter({ dari, sampai, q }, todayWIB())) { semua(); return; }
     if (page === 0) await muat(0, { dari, sampai, q });
     else setPage(0);
-  }, [toast, dari, sampai, q, page, hariIni, muat]);
-
-  const catatKeluar = useCallback(async (id: string) => {
-    setSedangKeluar((s) => new Set(s).add(id));
-    const hasil = await apiCatatKeluar(id);
-    setSedangKeluar((s) => {
-      const baru = new Set(s);
-      baru.delete(id);
-      return baru;
-    });
-    if (hasil.error !== null) {
-      toast(hasil.error, 'error');
-      return;
-    }
-    const waktu = hasil.data.tamu.waktu_keluar;
-    setItems((daftar) => daftar.map((t) => (t.id === id ? { ...t, waktu_keluar: waktu } : t)));
-    toast('Waktu keluar dicatat.', 'success');
-  }, [toast]);
+  }, [toast, dari, sampai, q, page, semua, muat]);
 
   return {
     items, total, page, setPage, dari, sampai, cari, setCari, q, memuat, galatMuat, galatTanggal,
-    filter, ubahRentang, hariIni, catat, catatKeluar, sedangKeluar,
+    filter, ubahRentang, hariIni, semua, catat,
     muatUlang: () => void muat(page, { dari, sampai, q }),
     batas: LIMIT_BUKU_TAMU,
   };
