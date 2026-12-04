@@ -64,6 +64,14 @@ describe('Buku Tamu G6 routes', () => {
     const or = mocks.calls.find(([k]) => k === 'or');
     expect(String(or?.[1][0])).not.toContain('nama.eq');
   });
+  it('kata kunci bertitik/berkoma ("PT. Maju", "OSS, NIB") tetap cocok: karakter khusus jadi wildcard satu huruf', async () => {
+    const { GET } = await import('./route');
+    await GET(req('?q=' + encodeURIComponent('PT. Maju')));
+    expect(String(mocks.calls.find(([k]) => k === 'or')?.[1][0])).toContain('asal.ilike.%PT_ Maju%');
+    mocks.calls.length = 0;
+    await GET(req('?q=' + encodeURIComponent('OSS, NIB')));
+    expect(String(mocks.calls.find(([k]) => k === 'or')?.[1][0])).toContain('keperluan.ilike.%OSS_ NIB%');
+  });
   it.each(['?dari=2026-02-30', '?dari=2026-11-16&sampai=2026-11-01', '?dari=2026-11-01', '?sampai=2026-11-01'])('menolak rentang invalid %s', async path => {
     const { GET } = await import('./route');
     expect((await GET(req(path))).status).toBe(400);

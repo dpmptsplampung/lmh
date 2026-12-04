@@ -55,7 +55,9 @@ export function kueriTamu(supabase: SupabaseClient, q: FilterTamu, hitung = fals
   if (r) qb = qb.gte('waktu_masuk', `${r.dari}T00:00:00+07:00`).lte('waktu_masuk', `${r.sampai}T23:59:59.999999+07:00`);
   qb = qb.order('waktu_masuk', { ascending: false }).order('id', { ascending: false });
   if (q.q) {
-    const s = q.q.replace(/[%_,()\\".]/g, ' ');
+    // Karakter khusus PostgREST/LIKE diganti `_` (wildcard satu huruf): tidak bisa menyisipkan filter, dan "PT. Maju"
+    // tetap cocok dengan teks tersimpan "PT. Maju".
+    const s = q.q.replace(/[%_,()\\".]/g, '_');
     qb = qb.or(`nama.ilike.%${s}%,asal.ilike.%${s}%,menemui_siapa.ilike.%${s}%,keperluan.ilike.%${s}%`);
   }
   return qb;
