@@ -17,13 +17,14 @@ export async function GET(request: NextRequest) {
   try {
     const { rows, truncated } = await semuaTamu(g.supabase, q);
     const buf = await berkasTamu(rows, q.format, g.me.role, truncated);
-    const { dari, sampai } = tanggalTamu(q);
+    const r = tanggalTamu(q);
     await catatAuditEkspor(g.user.id, g.me.role, q.format === 'csv' ? 'export_csv' : 'export_xlsx', 'buku_tamu', {
-      dari, sampai, pencarian: Boolean(q.q), total_rows: rows.length, truncated,
+      dari: r?.dari ?? null, sampai: r?.sampai ?? null, pencarian: Boolean(q.q), total_rows: rows.length, truncated,
     });
+    const nama = r ? `buku-tamu-${r.dari}-sd-${r.sampai}` : 'buku-tamu-semua';
     return new Response(buf, { headers: {
       'Content-Type': q.format === 'csv' ? 'text/csv; charset=utf-8' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename="buku-tamu-${dari}-sd-${sampai}.${q.format}"`,
+      'Content-Disposition': `attachment; filename="${nama}.${q.format}"`,
       'Cache-Control': 'no-store', 'X-Rekap-Truncated': String(truncated),
     } });
   } catch {

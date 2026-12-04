@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { json } from '@/lib/akun/server';
 import { normalizeNoHp } from '@/lib/akun/login';
 import { periksaBertemu, periksaKeperluan } from '@/lib/buku-tamu/aturan';
-import { guardTamu, KOLOM_TAMU, petaTamu, queryTamu, kueriTamu, type BarisTamu } from '@/lib/buku-tamu/server';
+import { guardBacaTamu, guardTamu, KOLOM_TAMU, lengkapiPencatat, petaTamu, queryTamu, kueriTamu, type BarisTamu } from '@/lib/buku-tamu/server';
 import { normalisasiAsal, normalisasiHp, normalisasiNama, periksaAsal, periksaHp, periksaNama } from '@/lib/fo/walkin';
 
 export const dynamic = 'force-dynamic';
@@ -21,16 +21,18 @@ const body = z
   })
   .strict();
 
-// Buku tamu kantor: Admin + Front Office (RLS menegakkan; Petugas ditolak di sini dan di DB).
+// Buku tamu kantor: dibaca semua staf (Admin, Front Office, Petugas Layanan); dicatat hanya Admin + Front Office.
+// RLS menegakkan keduanya di DB.
 export async function GET(request: NextRequest) {
-  const g = await guardTamu();
+  const g = await guardBacaTamu();
   if ('res' in g) return g.res;
   const parsed = queryTamu.safeParse(Object.fromEntries(request.nextUrl.searchParams));
   if (!parsed.success) return json({ error: 'Invalid input', details: parsed.error.flatten().fieldErrors }, 400);
   const { page, limit } = parsed.data;
   const { data, count, error } = await kueriTamu(g.supabase, parsed.data, true).range((page - 1) * limit, page * limit - 1);
   if (error) return json({ error: 'Gagal memuat buku tamu' }, 500);
-  return json({ items: ((data ?? []) as unknown as BarisTamu[]).map(petaTamu), total: count ?? 0, page, limit });
+  const rows = await lengkapiPencatat((data ?? []) as unknown as BarisTamu[]);
+  return json({ items: rows.map(petaTamu), total: count ?? 0, page, limit });
 }
 
 export async function POST(request: NextRequest) {
