@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
+import { SARAN_BERTEMU } from '@/lib/buku-tamu/aturan';
 import TamuForm from './TamuForm';
 
 afterEach(cleanup);
@@ -10,20 +11,29 @@ const isiLengkap = () => {
   isi(/^Nama tamu/, 'Budi Santoso');
   isi(/Instansi/, 'CV Maju');
   isi(/Nomor HP/, '0812-3456-7890');
-  isi(/Bertemu siapa/, 'Kepala Bidang');
+  isi(/Bertemu siapa/, 'Perizinan - Pak Budi');
+  isi(/Tujuan\/Keperluan/, 'Konsultasi izin');
 };
 const kirim = () => fireEvent.click(screen.getByRole('button', { name: /Catat tamu/ }));
 
 describe('TamuForm', () => {
-  it('urutan isian: nama, instansi, nomor HP, bertemu siapa, tujuan; semua wajib kecuali tujuan', () => {
-    render(<TamuForm onSubmit={vi.fn()} />);
-    const ids = screen.getAllByRole('textbox').map((e) => e.id);
+  it('urutan isian: nama, instansi, nomor HP, bertemu siapa, tujuan/keperluan; semuanya wajib', () => {
+    const { container } = render(<TamuForm onSubmit={vi.fn()} />);
+    const ids = [...container.querySelectorAll('input')].map((e) => e.id);
     expect(ids).toEqual(['tamuNama', 'tamuInstansi', 'tamuHp', 'tamuBertemu', 'tamuTujuan']);
     expect(screen.getByLabelText(/Nomor HP/).getAttribute('inputmode')).toBe('tel');
-    expect(screen.getByLabelText(/Tujuan/).closest('.form-group')?.querySelector('.form-label--required')).toBeNull();
-    for (const l of [/^Nama tamu/, /Instansi/, /Nomor HP/, /Bertemu siapa/]) {
+    for (const l of [/^Nama tamu/, /Instansi/, /Nomor HP/, /Bertemu siapa/, /Tujuan\/Keperluan/]) {
       expect(screen.getByLabelText(l).getAttribute('aria-required')).toBe('true');
     }
+  });
+
+  it('bertemu siapa diketik bebas dengan saran; tidak ada daftar pilihan petugas', () => {
+    const { container } = render(<TamuForm onSubmit={vi.fn()} />);
+    const bertemu = screen.getByLabelText(/Bertemu siapa/);
+    expect(bertemu.tagName).toBe('INPUT');
+    const daftar = container.querySelector(`datalist#${bertemu.getAttribute('list')}`);
+    expect([...(daftar?.querySelectorAll('option') ?? [])].map((o) => o.getAttribute('value'))).toEqual([...SARAN_BERTEMU]);
+    expect(container.querySelector('select')).toBeNull();
   });
 
   it('kirim kosong: setiap isian wajib menampilkan galatnya sendiri, tidak memanggil server, fokus ke isian pertama', async () => {
@@ -34,6 +44,7 @@ describe('TamuForm', () => {
     expect(screen.getByText('Asal / instansi wajib diisi.')).toBeTruthy();
     expect(screen.getByText('Nomor HP wajib diisi.')).toBeTruthy();
     expect(screen.getByText(/Tulis siapa yang ingin ditemui/)).toBeTruthy();
+    expect(screen.getByText('Tulis tujuan/keperluan tamu (minimal 2 karakter).')).toBeTruthy();
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByLabelText(/^Nama tamu/).getAttribute('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(screen.getByLabelText(/^Nama tamu/));
@@ -68,21 +79,17 @@ describe('TamuForm', () => {
     expect(hp.value).toBe('0812-3456-7890');
   });
 
-  it('mengirim data lengkap: HP kanonik 08..., tujuan hanya bila diisi; isian dikosongkan setelah berhasil', async () => {
+  it('mengirim data lengkap: HP kanonik 08..., bertemu siapa dan tujuan/keperluan apa adanya; isian dikosongkan', async () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<TamuForm onSubmit={onSubmit} />);
     isiLengkap();
     kirim();
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
     expect(onSubmit.mock.calls[0][0]).toEqual({
-      nama: 'Budi Santoso', instansi: 'CV Maju', no_hp: '081234567890', bertemu: 'Kepala Bidang',
+      nama: 'Budi Santoso', instansi: 'CV Maju', no_hp: '081234567890', bertemu: 'Perizinan - Pak Budi', tujuan: 'Konsultasi izin',
     });
     await waitFor(() => expect((screen.getByLabelText(/^Nama tamu/) as HTMLInputElement).value).toBe(''));
-    isiLengkap();
-    isi(/Tujuan/, 'Audiensi');
-    kirim();
-    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2));
-    expect(onSubmit.mock.calls[1][0]).toMatchObject({ tujuan: 'Audiensi' });
+    expect((screen.getByLabelText(/Tujuan\/Keperluan/) as HTMLInputElement).value).toBe('');
   });
 
   it('galat dari server ditampilkan sebagai peringatan dan isian tetap terjaga', async () => {
