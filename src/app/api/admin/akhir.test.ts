@@ -218,10 +218,10 @@ describe('layanan', () => {
 });
 
 describe('buku tamu', () => {
-  it('petugas ditolak', async () => {
-    await setup({ role: 'petugas' });
+  it('petugas boleh membaca (keputusan pemilik 2026-12-03), tetapi tidak boleh mencatat', async () => {
+    await setup({ role: 'petugas', tables: { buku_tamu: { data: [], count: 0 } } });
     const m = await import('./buku-tamu/route');
-    expect((await m.GET(req('GET', undefined, 'http://localhost/api/admin/buku-tamu'))).status).toBe(403);
+    expect((await m.GET(req('GET', undefined, 'http://localhost/api/admin/buku-tamu'))).status).toBe(200);
     expect((await m.POST(req('POST', { nama: 'Budi', bertemu: 'Kabid' }))).status).toBe(403);
   });
 
@@ -246,7 +246,7 @@ describe('buku tamu', () => {
     expect((await POST(req('POST', { nama: 'Budi', bertemu: 'Kabid', dicatat_oleh: 'x' }))).status).toBe(400);
   });
 
-  it('GET memakai rentang WIB (default hari ini) dan paginasi', async () => {
+  it('GET memakai rentang WIB (bila diisi) dan paginasi', async () => {
     const s = await setup({ role: 'front_office', tables: { buku_tamu: { data: [], count: 0 } } });
     const { GET } = await import('./buku-tamu/route');
     const res = await GET(req('GET', undefined, 'http://localhost/api/admin/buku-tamu?dari=2026-10-01&sampai=2026-10-02&page=2&limit=10'));
