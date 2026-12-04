@@ -127,7 +127,7 @@ describe('Sidebar: struktur per role', () => {
     const hrefs = screen.getAllByRole('link', { hidden: true })
       .filter((a) => !a.closest('[data-widget]'))
       .map((a) => a.getAttribute('href'));
-    expect(hrefs).toEqual(['/petugas/antrean', '/petugas/absensi', '/petugas/chat', '/petugas/chat/faq', '/petugas/rekap', '/petugas/profil', '/']);
+    expect(hrefs).toEqual(['/petugas/antrean', '/petugas/absensi', '/petugas/buku-tamu', '/petugas/chat', '/petugas/chat/faq', '/petugas/rekap', '/petugas/profil', '/']);
     // Kartu Sesi Kerja (widget) dan tombol Keluar tetap ada.
     expect(screen.getByRole('button', { name: 'Keluar' })).toBeInTheDocument();
     expect(document.querySelector('[data-widget]')).not.toBeNull();

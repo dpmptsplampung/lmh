@@ -61,6 +61,7 @@ describe('padananPetugas', () => {
 describe('alihkanAreaPeran', () => {
   it('petugas di /admin -> padanan atau Antrean; di /petugas -> null', () => {
     expect(alihkanAreaPeran('petugas', '/admin/chat/faq')).toBe('/petugas/chat/faq');
+    expect(alihkanAreaPeran('petugas', '/admin/buku-tamu')).toBe('/petugas/buku-tamu');
     expect(alihkanAreaPeran('petugas', '/admin/kunjungan')).toBe('/petugas/antrean');
     expect(alihkanAreaPeran('petugas', '/admin')).toBe('/petugas/antrean');
     expect(alihkanAreaPeran('petugas', '/petugas/chat')).toBeNull();
