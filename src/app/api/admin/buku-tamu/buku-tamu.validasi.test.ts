@@ -48,7 +48,7 @@ const post = (body: unknown) => {
   (r as unknown as { nextUrl: URL }).nextUrl = new URL(url);
   return r;
 };
-const lengkap = { nama: 'Budi Santoso', instansi: 'CV Maju', no_hp: '0812-3456-7890', bertemu: 'Kabid' };
+const lengkap = { nama: 'Budi Santoso', instansi: 'CV Maju', no_hp: '0812-3456-7890', bertemu: 'Kabid', tujuan: 'Koordinasi' };
 const insertDari = (calls: Calls) => calls.find(([k]) => k === 'insert')?.[1][0] as Record<string, unknown> | undefined;
 
 beforeEach(() => { vi.resetModules(); });
@@ -65,7 +65,7 @@ describe('POST /api/admin/buku-tamu: validasi', () => {
   it('nomor HP wajib', async () => {
     const { bukuCalls } = await setup();
     const { POST } = await import('./route');
-    const res = await POST(post({ nama: 'Budi Santoso', instansi: 'CV Maju', bertemu: 'Kabid' }));
+    const res = await POST(post({ nama: 'Budi Santoso', instansi: 'CV Maju', bertemu: 'Kabid', tujuan: 'Koordinasi' }));
     const j = await res.json();
     expect(res.status).toBe(400);
     expect(j.details.no_hp[0]).toMatch(/wajib/i);
@@ -76,7 +76,7 @@ describe('POST /api/admin/buku-tamu: validasi', () => {
   it('asal/instansi wajib', async () => {
     const { bukuCalls } = await setup();
     const { POST } = await import('./route');
-    const res = await POST(post({ nama: 'Budi Santoso', no_hp: '081234567890', bertemu: 'Kabid' }));
+    const res = await POST(post({ nama: 'Budi Santoso', no_hp: '081234567890', bertemu: 'Kabid', tujuan: 'Koordinasi' }));
     expect(res.status).toBe(400);
     expect((await res.json()).details.instansi[0]).toMatch(/wajib/i);
     expect(insertDari(bukuCalls)).toBeUndefined();
@@ -114,7 +114,7 @@ describe('POST /api/admin/buku-tamu: validasi', () => {
     const res = await POST(post({ nama: '1', bertemu: 'Kabid' }));
     const j = await res.json();
     expect(res.status).toBe(400);
-    expect(Object.keys(j.details).sort()).toEqual(['instansi', 'nama', 'no_hp']);
+    expect(Object.keys(j.details).sort()).toEqual(['instansi', 'nama', 'no_hp', 'tujuan']);
   });
 
   it('petugas tetap ditolak (403)', async () => {
@@ -125,11 +125,42 @@ describe('POST /api/admin/buku-tamu: validasi', () => {
 });
 
 
-it('POST meneruskan petugas yang ditemui tanpa menghapus teks kompatibilitas', async () => {
-  const { bukuCalls } = await setup();
-  const { POST } = await import('./route');
-  const menemui = '660e8400-e29b-41d4-a716-446655440002';
-  const res = await POST(post({ ...lengkap, menemui_petugas_id: menemui }));
-  expect(res.status).toBe(201);
-  expect(insertDari(bukuCalls)).toMatchObject({ menemui_petugas_id: menemui, menemui_siapa: 'Kabid' });
+describe('POST /api/admin/buku-tamu: bertemu siapa dan tujuan/keperluan', () => {
+  it('Tujuan/Keperluan wajib: tanpa tujuan ditolak dengan pesan isian, tidak menyimpan', async () => {
+    const { bukuCalls } = await setup();
+    const { POST } = await import('./route');
+    const { tujuan: _t, ...tanpaTujuan } = lengkap;
+    const res = await POST(post(tanpaTujuan));
+    const j = await res.json();
+    expect(res.status).toBe(400);
+    expect(j.details.tujuan).toEqual(['Tulis tujuan/keperluan tamu (minimal 2 karakter).']);
+    expect(j.error).toBe('Tulis tujuan/keperluan tamu (minimal 2 karakter).');
+    expect(insertDari(bukuCalls)).toBeUndefined();
+  });
+
+  it('bertemu siapa kurang dari 2 karakter ditolak dengan pesan isian', async () => {
+    await setup();
+    const { POST } = await import('./route');
+    const res = await POST(post({ ...lengkap, bertemu: 'x' }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).details.bertemu).toEqual(['Tulis siapa yang ingin ditemui (minimal 2 karakter).']);
+  });
+
+  it('menemui_petugas_id tidak lagi diterima (400)', async () => {
+    const { bukuCalls } = await setup();
+    const { POST } = await import('./route');
+    const res = await POST(post({ ...lengkap, menemui_petugas_id: '660e8400-e29b-41d4-a716-446655440002' }));
+    expect(res.status).toBe(400);
+    expect(insertDari(bukuCalls)).toBeUndefined();
+  });
+
+  it('bertemu siapa teks bebas dan keperluan disimpan apa adanya, tanpa petugas yang ditemui', async () => {
+    const { bukuCalls } = await setup();
+    const { POST } = await import('./route');
+    const res = await POST(post({ ...lengkap, bertemu: 'Perizinan - Pak Budi', tujuan: '  Konsultasi izin ' }));
+    expect(res.status).toBe(201);
+    const baris = insertDari(bukuCalls);
+    expect(baris).toMatchObject({ menemui_siapa: 'Perizinan - Pak Budi', keperluan: 'Konsultasi izin' });
+    expect(baris).not.toHaveProperty('menemui_petugas_id');
+  });
 });

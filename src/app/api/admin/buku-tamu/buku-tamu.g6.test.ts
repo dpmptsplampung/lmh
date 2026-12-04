@@ -46,18 +46,8 @@ describe('Buku Tamu G6 routes', () => {
     expect((await GET(req(path))).status).toBe(400);
     expect(mocks.from).not.toHaveBeenCalled();
   });
-  it('PATCH memanggil RPC checkout dan hanya menerima field yang diizinkan', async () => {
-    const { PATCH } = await import('./route');
-    const res = await PATCH(req('', 'PATCH', { id: tamu.id }));
-    expect(res.status).toBe(200);
-    expect(mocks.rpc).toHaveBeenCalledWith('buku_tamu_catat_keluar', { p_id: tamu.id, p_waktu_keluar: null });
-    expect((await res.json()).tamu.waktu_keluar).toBe('2026-11-16T03:00:00Z');
-    expect((await PATCH(req('', 'PATCH', { id: tamu.id, nama: 'Berubah' }))).status).toBe(400);
-  });
-  it.each([['TAMU_TIDAK_ADA: x', 404], ['WAKTU_TIDAK_VALID: x', 400], ['FORBIDDEN: x', 403], ['SESI_TIDAK_SAH: x', 401], ['audit gagal', 500]])('PATCH memetakan %s', async (message, status) => {
-    mocks.rpc.mockResolvedValue({ error: { message } });
-    const { PATCH } = await import('./route');
-    expect((await PATCH(req('', 'PATCH', { id: tamu.id }))).status).toBe(status);
+  it('catat keluar dihapus: route tidak lagi mengekspor PATCH', async () => {
+    expect('PATCH' in await import('./route')).toBe(false);
   });
   it.each(['front_office', 'admin'])('ekspor XLSX %s mempertahankan HP, kolom lengkap dan audit tanpa PII', async role => {
     setup(role);
@@ -89,12 +79,11 @@ describe('Buku Tamu G6 routes', () => {
     expect(res.status).toBe(500);
     expect(res.headers.get('Content-Disposition')).toBeNull();
   });
-  it('petugas dan anonim ditolak pada daftar/checkout/ekspor', async () => {
+  it('petugas dan anonim ditolak pada daftar/ekspor', async () => {
     setup('petugas');
-    const { GET, PATCH } = await import('./route');
+    const { GET } = await import('./route');
     const { GET: ekspor } = await import('./export/route');
     expect((await GET(req())).status).toBe(403);
-    expect((await PATCH(req('', 'PATCH', { id: tamu.id }))).status).toBe(403);
     expect((await ekspor(req('/export'))).status).toBe(403);
     mocks.requireStaf.mockResolvedValue({ res: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) });
     expect((await ekspor(req('/export'))).status).toBe(401);
