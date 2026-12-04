@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { catatKeluar, catatTamu, muatBukuTamu, paramFilter, unduhBukuTamu } from './buku-tamu';
+import * as dataBukuTamu from './buku-tamu';
+import { catatTamu, muatBukuTamu, paramFilter, unduhBukuTamu } from './buku-tamu';
 
 const F = { dari: '2026-10-01', sampai: '2026-10-08', q: ' Dinas ' };
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -22,6 +23,11 @@ describe('paramFilter', () => {
     expect(paramFilter(F).toString()).toBe('dari=2026-10-01&sampai=2026-10-08&q=Dinas');
     expect(paramFilter({ ...F, q: '  ' }).toString()).toBe('dari=2026-10-01&sampai=2026-10-08');
   });
+  it('tanpa tanggal (semua tamu): dari/sampai tidak dikirim; tanggal hanya dikirim berpasangan', () => {
+    expect(paramFilter({ dari: '', sampai: '', q: '' }).toString()).toBe('');
+    expect(paramFilter({ dari: '2026-12-01', sampai: '2026-12-03', q: ' x ' }).toString()).toBe('dari=2026-12-01&sampai=2026-12-03&q=x');
+    expect(paramFilter({ dari: '2026-12-01', sampai: '', q: '' }).toString()).toBe('');
+  });
 });
 
 describe('muatBukuTamu', () => {
@@ -42,19 +48,25 @@ describe('muatBukuTamu', () => {
   });
 });
 
-describe('catatTamu dan catatKeluar', () => {
-  it('POST membawa badan; PATCH hanya id', async () => {
+describe('catatTamu', () => {
+  it('POST membawa badan lengkap termasuk tujuan', async () => {
     fetchMock.mockResolvedValue(res({ json: { tamu: { id: 't' } } }));
-    await catatTamu({ nama: 'A', instansi: 'B', no_hp: '08', bertemu: 'C', menemui_petugas_id: 'p' });
+    await catatTamu({ nama: 'A', instansi: 'B', no_hp: '08', bertemu: 'Perizinan - Pak Budi', tujuan: 'Konsultasi izin' });
     expect(fetchMock.mock.calls[0][1]).toMatchObject({ method: 'POST' });
-    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toMatchObject({ menemui_petugas_id: 'p' });
-    await catatKeluar('t');
-    expect(fetchMock.mock.calls[1][1]).toMatchObject({ method: 'PATCH', body: '{"id":"t"}' });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      nama: 'A', instansi: 'B', no_hp: '08', bertemu: 'Perizinan - Pak Budi', tujuan: 'Konsultasi izin',
+    });
   });
 
   it('galat server diteruskan sebagai pesan', async () => {
-    fetchMock.mockResolvedValue(res({ ok: false, status: 404, json: { error: 'Tamu tidak ditemukan' } }));
-    expect(await catatKeluar('t')).toEqual({ data: null, error: 'Tamu tidak ditemukan' });
+    fetchMock.mockResolvedValue(res({ ok: false, status: 400, json: { error: 'Tulis tujuan/keperluan tamu (minimal 2 karakter).' } }));
+    expect(await catatTamu({ nama: 'A', instansi: 'B', no_hp: '08', bertemu: 'C', tujuan: '' })).toEqual({
+      data: null, error: 'Tulis tujuan/keperluan tamu (minimal 2 karakter).',
+    });
+  });
+
+  it('catat keluar tidak lagi tersedia', () => {
+    expect('catatKeluar' in dataBukuTamu).toBe(false);
   });
 });
 
@@ -71,6 +83,13 @@ describe('unduhBukuTamu', () => {
     fetchMock.mockResolvedValue(res({}));
     const h = await unduhBukuTamu({ ...F, q: '' }, 'xlsx');
     expect(h.data).toMatchObject({ nama: 'buku-tamu-2026-10-01-sd-2026-10-08.xlsx', terpotong: false });
+  });
+
+  it('tanpa tanggal: URL tanpa dari/sampai, nama cadangan "semua"', async () => {
+    fetchMock.mockResolvedValue(res({}));
+    const h = await unduhBukuTamu({ dari: '', sampai: '', q: '' }, 'csv');
+    expect(String(fetchMock.mock.calls[0][0])).toBe('/api/admin/buku-tamu/export?format=csv');
+    expect(h.data).toMatchObject({ nama: 'buku-tamu-semua.csv' });
   });
 
   it('500 tanpa pesan: galat audit/berkas yang jelas; 4xx dengan pesan server', async () => {
