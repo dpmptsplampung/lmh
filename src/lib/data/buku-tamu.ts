@@ -1,4 +1,5 @@
-// Lapisan data Buku Tamu (UI staf Admin/Front Office). Memanggil API `/api/admin/buku-tamu*`
+// Lapisan data Buku Tamu (UI staf: Admin dan Front Office mencatat dan mengunduh, Petugas Layanan hanya melihat).
+// Memanggil API `/api/admin/buku-tamu*`
 // (kontrak: .tim/audit-petugas-fo/BACKEND-G6.md). Tanpa React dan tanpa toast; tidak pernah melempar:
 // hasilnya Hasil<T> = { data, error: null } | { data: null, error: string }.
 import type { Hasil } from './referensi';
@@ -30,7 +31,7 @@ export interface FilterBukuTamu {
   /** YYYY-MM-DD (WIB), termasuk. Kosong keduanya = semua tamu; bila diisi, berpasangan. */
   dari: string;
   sampai: string;
-  /** Kata kunci (nama, asal, yang ditemui); kosong = tanpa pencarian. */
+  /** Kata kunci (nama, asal, yang ditemui, tujuan/keperluan); kosong = tanpa pencarian. */
   q: string;
 }
 

@@ -10,15 +10,16 @@ const kolom = [
   { key: 'keperluan', label: 'Tujuan/Keperluan' }, { key: 'menemui', label: 'Bertemu siapa' }, { key: 'pencatat', label: 'Dicatat oleh' },
 ];
 const waktu = (v: string | null) => v ? new Date(v).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', hour12: false }) : '';
-export async function berkasTamu(rows: BarisTamu[], format: 'xlsx' | 'csv', role: string, truncated: boolean) {
-  // Baris urut terbaru dulu; No. dihitung dari tamu terlama = 1, sama dengan layar.
+export async function berkasTamu(rows: BarisTamu[], format: 'xlsx' | 'csv', role: string, truncated: boolean, total = rows.length) {
+  // Baris urut terbaru dulu; No. dihitung dari tamu terlama = 1 atas SEMUA tamu yang cocok (juga bila terpotong),
+  // sama dengan layar.
   const data = rows.map((r, i) => {
     const t = petaTamu(r);
     const baris = { masuk: waktu(t.waktu_masuk), nama: t.nama, asal: t.instansi,
       hp: t.no_hp, keperluan: t.tujuan, menemui: t.bertemu, pencatat: t.dicatat_nama };
     const teks = Object.fromEntries(Object.entries(baris).map(([k, v]) => [k,
       role !== 'admin' && role !== 'front_office' && typeof v === 'string' ? redactPii(v) : v]));
-    return { no: rows.length - i, ...teks };
+    return { no: total - i, ...teks };
   });
   if (format === 'csv') return '\uFEFF' + toCsv(kolom, data);
   const { default: Excel } = await import('exceljs');

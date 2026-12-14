@@ -15,8 +15,8 @@ export async function GET(request: NextRequest) {
   if (!parsed.success) return json({ error: 'Invalid input', details: parsed.error.flatten().fieldErrors }, 400);
   const q = parsed.data;
   try {
-    const { rows, truncated } = await semuaTamu(g.supabase, q);
-    const buf = await berkasTamu(rows, q.format, g.me.role, truncated);
+    const { rows, truncated, total } = await semuaTamu(g.supabase, q);
+    const buf = await berkasTamu(rows, q.format, g.me.role, truncated, total);
     const r = tanggalTamu(q);
     await catatAuditEkspor(g.user.id, g.me.role, q.format === 'csv' ? 'export_csv' : 'export_xlsx', 'buku_tamu', {
       dari: r?.dari ?? null, sampai: r?.sampai ?? null, pencarian: Boolean(q.q), total_rows: rows.length, truncated,
