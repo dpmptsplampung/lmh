@@ -2,9 +2,9 @@
 
 > **Status penerapan:** tanda "BELUM DITERAPKAN" di tabel dan teks lama di bawah adalah riwayat saat ditulis. Status sebenarnya di produksi (diperiksa baca-saja 2026-11-13) ada di bagian "Status penerapan terverifikasi (2026-11-13)" di akhir berkas.
 
-## 202612030001: Buku Tamu dibaca semua staf (BELUM DITERAPKAN)
+## 202612030001: Buku Tamu dibaca semua staf (DITERAPKAN 2026-12-14)
 
-`202612030001_buku_tamu_baca_semua_staf.sql` memperluas policy `buku_tamu_staff_select` ke `petugas` (tetap `sesi_valid()`), keputusan pemilik 2026-12-03: Buku Tamu tampil seperti buku dan bisa dilihat semua staf. Menulis tetap Admin + Front Office; tanpa kolom baru dan tanpa mengubah data. Prasyarat `202611160003_buku_tamu_ekspor`. Sebelum diterapkan, Petugas yang membuka menu Buku Tamu melihat daftar kosong (RLS), bukan galat. Rancangan: [docs/superpowers/specs/2026-12-03-buku-tamu-seperti-buku-design.md](superpowers/specs/2026-12-03-buku-tamu-seperti-buku-design.md).
+`202612030001_buku_tamu_baca_semua_staf.sql` memperluas policy `buku_tamu_staff_select` ke `petugas` (tetap `sesi_valid()`), keputusan pemilik 2026-12-03: Buku Tamu tampil seperti buku dan bisa dilihat semua staf. Menulis tetap Admin + Front Office; tanpa kolom baru dan tanpa mengubah data. Prasyarat `202611160003_buku_tamu_ekspor`. **DITERAPKAN ke produksi 2026-12-14** (host `aws-1-ap-southeast-1.pooler.supabase.com`, `scripts/terapkan-migrasi-berurutan.mjs`, satu transaksi, didahului dry-run bersih; staging belum ada, pemilik menyatakan melewati aturan staging D-37 untuk penerapan ini), sebelum PR #35 di-merge. Sebelum: `buku_tamu_staff_select` = `sesi_valid() AND peran_saya() IN ('admin','front_office')`; sesudah (diperiksa baca-saja lewat `pg_policies`): `... IN ('admin','front_office','petugas')`. Rollback = buat ulang policy dengan daftar peran sebelumnya. Rancangan: [docs/superpowers/specs/2026-12-03-buku-tamu-seperti-buku-design.md](superpowers/specs/2026-12-03-buku-tamu-seperti-buku-design.md).
 
 ## Investment Gallery (IPRO PTSP): urutan terapan dan prasyarat
 

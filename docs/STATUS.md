@@ -7,7 +7,7 @@ Lampung Maju Hub — Sistem Pelayanan Digital DPMPTSP Provinsi Lampung.
 
 ## Tambahan 2026-12-03: Buku Tamu seperti buku
 
-Branch `fitur/buku-tamu-seperti-buku` (lokal, belum di-push). Keputusan pemilik: Buku Tamu tampil seperti buku (semua tamu, terbaru di atas, kolom No.; filter tanggal opsional + kata kunci termasuk keperluan), catat keluar dihapus dari layar/API/ekspor (kolom dan RPC lama dibiarkan), "Bertemu siapa" teks bebas dengan saran (Kepala Dinas, Sekretaris Dinas, Kasubbag Umum Kepegawaian, Penanaman Modal, Perizinan), "Tujuan/Keperluan" wajib, dan Petugas Layanan melihat (lihat saja) lewat `/petugas/buku-tamu`. Migrasi `202612030001_buku_tamu_baca_semua_staf` **BELUM DITERAPKAN**; sebelum diterapkan, daftar Petugas kosong. Rancangan: `docs/superpowers/specs/2026-12-03-buku-tamu-seperti-buku-design.md`.
+PR #35 (`fitur/buku-tamu-seperti-buku`, di-merge 2026-12-14). Keputusan pemilik: Buku Tamu tampil seperti buku (semua tamu, terbaru di atas, kolom No.; filter tanggal opsional + kata kunci termasuk keperluan), catat keluar dihapus dari layar/API/ekspor (kolom dan RPC lama dibiarkan), "Bertemu siapa" teks bebas dengan saran (Kepala Dinas, Sekretaris Dinas, Kasubbag Umum Kepegawaian, Penanaman Modal, Perizinan), "Tujuan/Keperluan" wajib, dan Petugas Layanan melihat (lihat saja) lewat `/petugas/buku-tamu`. Migrasi `202612030001_buku_tamu_baca_semua_staf` **DITERAPKAN ke produksi 2026-12-14**, sebelum merge. Retensi Buku Tamu: disimpan tanpa batas (keputusan pemilik 2026-12-14, `docs/KEBIJAKAN_PDP.md`). Rancangan: `docs/superpowers/specs/2026-12-03-buku-tamu-seperti-buku-design.md`.
 
 ## Progres refaktor arsitektur dan UI G0-G10 (diperbarui 2026-11-13)
 
