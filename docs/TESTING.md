@@ -56,8 +56,10 @@ Urutan (berhenti di langkah pertama yang gagal):
   sesudahnya gerbang gagal lagi sampai dikaji ulang (perbarui dependensi, atau perpanjang tenggat dengan alasan baru).
 - Berkas cacat (alasan kosong, tenggat tidak valid, id ganda) membuat gerbang gagal. Entri yang tidak lagi dipakai dicetak
   sebagai PERINGATAN "basi" (tidak menggagalkan) — hapus entrinya.
-- Entri saat ini: tidak ada (daftar kosong sejak 2026-10-26). Entri lama `GHSA-vfj7-8cjw-p6xm` (braces) dihapus karena
-  rantainya tidak lagi dilaporkan `npm audit`.
+- Entri saat ini: `GHSA-2756-j7rr-9464` (unzipper lewat exceljs 4.4.0, tenggat 2027-01-14, keputusan pemilik 2026-12-14;
+  aplikasi hanya menulis XLSX). Entri lama `GHSA-vfj7-8cjw-p6xm` (braces) dihapus karena rantainya tidak lagi dilaporkan
+  `npm audit`. `cross-spawn` (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f) diperbaiki 2026-12-14 dengan
+  memperbarui ke 7.1.2 di `package-lock.json`, bukan pengecualian.
 
 **Hook pre-push.** `.githooks/pre-push` menjalankan `npm run verify:baseline`; bila gagal, push dibatalkan. Aktifkan sekali per
 clone:
