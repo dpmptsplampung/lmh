@@ -41,7 +41,8 @@ Data **tidak** digunakan untuk pemasaran komersial, profiling otomatis, atau dib
   - `nama` → `'[anonim]'`
   - `email` → `NULL`
   - `foto_url` → `NULL`
-- **Cakupan baru (migrasi `202610140008`, DITERAPKAN ke produksi 2026-10-14 malam):** anonimisasi 730 hari juga mengosongkan PII `kunjungan` (nama → `[anonim]`; HP, email, instansi, nama yang ditemui, keperluan → NULL), `penanganan.catatan` → `[anonim]`, dan arsip `visit` (tabel `visit` menjadi arsip baca saja setelah migrasi `202610140007`). Belum mencakup `pelayanan_oss`/`pelayanan_perizinan`, `buku_tamu`, dan isi chat (pertanyaan terbuka).
+- **Cakupan baru (migrasi `202610140008`, DITERAPKAN ke produksi 2026-10-14 malam):** anonimisasi 730 hari juga mengosongkan PII `kunjungan` (nama → `[anonim]`; HP, email, instansi, nama yang ditemui, keperluan → NULL), `penanganan.catatan` → `[anonim]`, dan arsip `visit` (tabel `visit` menjadi arsip baca saja setelah migrasi `202610140007`). Belum mencakup `pelayanan_oss`/`pelayanan_perizinan` dan isi chat (pertanyaan terbuka).
+- **Buku Tamu (`buku_tamu`):** disimpan tanpa batas sebagai arsip kantor, tidak dianonimisasi otomatis (keputusan pemilik 2026-12-14). Akses tetap dibatasi staf (Admin dan Front Office mencatat dan mengunduh, Petugas Layanan hanya melihat); setiap ekspor tercatat di `audit_log`.
 - **Pencarian pengunjung lama FO (Fase 6, migrasi `202611010001`):** hanya akun FO/Admin aktif; saran memuat HP tersamar; identitas penuh hanya diambil untuk satu pengunjung terpilih, dicatat di `audit_log` (tanpa PII) dan dibatasi 60/10 menit; data teranonimkan dan kunjungan > 730 hari tidak pernah dikembalikan.
 - **Pengecualian:** dokumen dan proyek IPRO Investment Gallery serta listing UMKM bersifat publik (bukan data pribadi per individu) sehingga tidak dianonimisasi otomatis.
 - **Pesan minat investasi (`investasi_lead`)** mengikuti retensi tersendiri (365 hari setelah selesai atau ditolak, bagian "Minat investasi" di bawah), bukan retensi 730 hari pengunjung.
@@ -144,6 +145,7 @@ harus dibahas dengan PM dan diselaraskan dengan layanan yang mencatatnya.
 | 1.0, pembaruan naskah | 2026-11-09 | Katalog UMKM tahap A, formulir, laporan, WhatsApp pribadi, dan retensi awal |
 | 1.0, pembaruan naskah | 2026-11-09 | Tahap B: data perusahaan, izin nomor, nomor hanya di akun pemohon, retensi 730 hari |
 | 1.1 (hanya tujuan `investasi_minat`), pembaruan naskah | 2026-11-19 | Formulir minat investasi Investment Gallery: data, penerima, tanpa penerusan, retensi 365 hari. Naskah disetujui pemilik DPMPTSP pada 2026-11-21; migrasi `202611190002` sudah diterapkan (2026-11-20) |
+| 1.1, pembaruan naskah | 2026-12-14 | Buku Tamu: Petugas Layanan ikut melihat (lihat saja, termasuk HP tamu); data Buku Tamu disimpan tanpa batas, tidak dianonimisasi otomatis (keputusan pemilik) |
 
 ## Minat investasi (Investment Gallery)
 
@@ -249,4 +251,4 @@ Foto yang dilampirkan di live chat disimpan di Cloudflare R2 (bucket privat, are
 
 ### Pembaruan 2026-11-16 (ADR 0004, migrasi `202611160001`, diterapkan ke produksi, terverifikasi baca-saja 2026-11-20)
 
-Front Office kembali membaca SEMUA data antrean dan "Lihat Data" semua Layanan (baca-saja), termasuk kontak pengunjung. Pengendali: setiap "Lihat Data" lintas-pembuat dan setiap ekspor (rekap semua Layanan, Buku Tamu) wajib tercatat di `audit_log` dan gagal-tertutup bila pencatatan gagal; baca langsung tabel sensitif oleh FO tetap mengikuti aturan basis. Petugas Layanan hanya melihat dan merekap Layanannya sendiri. Pengecualian disengaja: koreksi data layanan terkunci (`koreksi_pelayanan`) tetap bisa dilakukan FO dan admin.
+Front Office kembali membaca SEMUA data antrean dan "Lihat Data" semua Layanan (baca-saja), termasuk kontak pengunjung. Pengendali: setiap "Lihat Data" lintas-pembuat dan setiap ekspor (rekap semua Layanan, Buku Tamu) wajib tercatat di `audit_log` dan gagal-tertutup bila pencatatan gagal; baca langsung tabel sensitif oleh FO tetap mengikuti aturan basis. Petugas Layanan hanya melihat dan merekap Layanannya sendiri, kecuali Buku Tamu kantor: sejak 2026-12-03 (keputusan pemilik, migrasi `202612030001`) semua staf termasuk Petugas Layanan dapat melihat seluruh Buku Tamu beserta nomor HP tamu, tanpa bisa mencatat atau mengunduh. Pengecualian disengaja: koreksi data layanan terkunci (`koreksi_pelayanan`) tetap bisa dilakukan FO dan admin.

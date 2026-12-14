@@ -53,6 +53,12 @@ describe('canAccessAdminPath', () => {
     expect(canAccessAdminPath('petugas', '/admin/chat/faq')).toBe(true);
   });
 
+  it('Buku Tamu dibaca semua staf: petugas boleh membuka (menu /petugas/buku-tamu), tetapi tidak Registrasi FO', () => {
+    expect(canAccessAdminPath('petugas', '/admin/buku-tamu')).toBe(true);
+    expect(PETUGAS_NAV.some((e) => e.href === '/petugas/buku-tamu')).toBe(true);
+    expect(canAccessAdminPath('petugas', '/admin/fo/registrasi')).toBe(false);
+  });
+
   it('petugas tidak boleh membuka FO, survei, pengaduan, dan jadwal layanan', () => {
     for (const href of ['/admin/fo/registrasi', '/admin/pesan-perilaku', '/admin/skm', '/admin/pengaduan', '/admin/settings/jadwal']) {
       expect(canAccessAdminPath('petugas', href), href).toBe(false);
@@ -184,7 +190,7 @@ const A = 'admin', P = 'petugas', F = 'front_office';
 // Snapshot role per href SEBELUM pengelompokan: pengelompokan hanya presentasi, akses tidak boleh berubah.
 const ROLES_SEBELUM: Record<string, string[]> = {
   '/': [A, P, F], '/admin': [A, F], '/admin/absensi': [A, P, F], '/admin/antrian': [A, P, F],
-  '/admin/buku-tamu': [A, F], '/admin/chat': [A, P, F], '/admin/chat/ai-log': [A],
+  '/admin/buku-tamu': [A, P, F], '/admin/chat': [A, P, F], '/admin/chat/ai-log': [A],
   '/admin/chat/faq': [A, P, F], '/admin/data-governance': [A], '/admin/dokumen': [A],
   '/admin/fo/daftar': [A, F], '/admin/fo/kotak-masuk': [A, F], '/admin/fo/penanganan': [A, F],
   '/admin/fo/registrasi': [A, F], '/admin/gallery': [A, P], '/admin/investasi-leads': [A, P], '/admin/ipro': [A, P], '/admin/kunjungan': [A, F],
@@ -271,17 +277,18 @@ describe('buildNavTree', () => {
   });
 
   it('petugas (tanpa modul): menu PERSIS daftar pemilik, semuanya di /petugas (pagar snapshot)', () => {
-    // Daftar pemilik: Antrean, Absensi, Live Chat, Kelola FAQ, Rekap, Kartu Sesi Kerja, Profil Saya, Tampilan Publik, Keluar.
+    // Daftar pemilik: Antrean, Absensi, Buku Tamu (2026-12-03), Live Chat, Kelola FAQ, Rekap, Kartu Sesi Kerja, Profil Saya,
+    // Tampilan Publik, Keluar.
     // Kartu Sesi Kerja (WidgetSidebar) dan Keluar dirender Sidebar, bukan entri nav. Menu baru tidak boleh bocor diam-diam.
     expect(bentuk('petugas')).toEqual([
-      ['Antrean & Kehadiran', '/petugas/antrean', '/petugas/absensi'],
+      ['Antrean & Kehadiran', '/petugas/antrean', '/petugas/absensi', '/petugas/buku-tamu'],
       ['Layanan Online', '/petugas/chat', '/petugas/chat/faq'],
       '/petugas/rekap', // Laporan & Evaluasi tinggal 1 entri -> tautan biasa
       '/petugas/profil',
       '/',
     ]);
     const label = (m?: 'umkm' | 'investasi' | null) => urutanLabel(buildNavTree('petugas', { modul: m }));
-    expect(label()).toEqual(['Antrean', 'Absensi', 'Live Chat', 'Kelola FAQ', 'Rekap', 'Profil Saya', 'Tampilan Publik']);
+    expect(label()).toEqual(['Antrean', 'Absensi', 'Buku Tamu', 'Live Chat', 'Kelola FAQ', 'Rekap', 'Profil Saya', 'Tampilan Publik']);
     expect(label(null)).toEqual(label());
     // Hasil Survei, Pengaduan, Jadwal Layanan, Saran, FO, dan menu admin-saja tidak pernah muncul untuk petugas.
     for (const dilarang of ['Hasil Survei', 'Pengaduan', 'Jadwal Layanan', 'Saran', 'Dasbor', 'Kelola Petugas', 'Pengawasan UMKM']) {
@@ -291,7 +298,7 @@ describe('buildNavTree', () => {
 
   it('petugas modul umkm: menambah persis Laporan UMKM dan Tugas UMKM (di /petugas/umkm/*)', () => {
     const tree = buildNavTree('petugas', { modul: 'umkm' });
-    expect(urutanLabel(tree)).toEqual(['Antrean', 'Absensi', 'Live Chat', 'Kelola FAQ', 'Rekap', 'Laporan UMKM', 'Tugas UMKM', 'Profil Saya', 'Tampilan Publik']);
+    expect(urutanLabel(tree)).toEqual(['Antrean', 'Absensi', 'Buku Tamu', 'Live Chat', 'Kelola FAQ', 'Rekap', 'Laporan UMKM', 'Tugas UMKM', 'Profil Saya', 'Tampilan Publik']);
     const hrefs = urutanHref(tree);
     expect(hrefs).toContain('/petugas/umkm/laporan');
     expect(hrefs).toContain('/petugas/umkm/tugas');
@@ -300,7 +307,7 @@ describe('buildNavTree', () => {
 
   it('petugas modul investasi: menambah persis IPRO, Kotak Masuk Investasi, dan dokumen (di /petugas/investasi/*)', () => {
     const tree = buildNavTree('petugas', { modul: 'investasi' });
-    expect(urutanLabel(tree)).toEqual(['Antrean', 'Absensi', 'Live Chat', 'Kelola FAQ', 'Rekap', 'IPRO', 'Kotak Masuk Investasi', 'Investment Gallery', 'Profil Saya', 'Tampilan Publik']);
+    expect(urutanLabel(tree)).toEqual(['Antrean', 'Absensi', 'Buku Tamu', 'Live Chat', 'Kelola FAQ', 'Rekap', 'IPRO', 'Kotak Masuk Investasi', 'Investment Gallery', 'Profil Saya', 'Tampilan Publik']);
     const hrefs = urutanHref(tree);
     expect(hrefs).toContain('/petugas/investasi/ipro');
     expect(hrefs).toContain('/petugas/investasi/kotak-masuk');

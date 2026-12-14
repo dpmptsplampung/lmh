@@ -109,7 +109,9 @@ export const ADMIN_NAV: AdminNavEntry[] = [
   { label: 'Antrean', href: '/admin/antrian', hrefPetugas: '/petugas/antrean', iconKey: 'antrian', roles: ['admin', 'petugas', 'front_office'], group: 'antrean', badgeKey: 'antrian' },
   { label: 'Absensi', href: '/admin/absensi', hrefPetugas: '/petugas/absensi', iconKey: 'absensi', roles: ['admin', 'petugas', 'front_office'], group: 'antrean' },
   { label: 'Kunjungan', href: '/admin/kunjungan', iconKey: 'kunjungan', roles: ['admin', 'front_office'], group: 'antrean' },
-  { label: 'Buku Tamu', href: '/admin/buku-tamu', iconKey: 'bukuTamu', roles: ['admin', 'front_office'], group: 'antrean' },
+  // Buku Tamu dibaca semua staf (keputusan pemilik 2026-12-03); Admin/FO diarahkan ke tab Registrasi (catat + unduh),
+  // Petugas Layanan ke halaman lihat-saja.
+  { label: 'Buku Tamu', href: '/admin/buku-tamu', hrefPetugas: '/petugas/buku-tamu', iconKey: 'bukuTamu', roles: ['admin', 'petugas', 'front_office'], group: 'antrean' },
 
   // Layanan Online
   { label: 'Live Chat', href: '/admin/chat', hrefPetugas: '/petugas/chat', iconKey: 'chat', roles: ['admin', 'petugas', 'front_office'], group: 'layananOnline', badgeKey: 'liveChat' },

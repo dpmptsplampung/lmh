@@ -1,27 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import type { TamuBuku } from '@/lib/data/buku-tamu';
-import {
-  galatRentang, hpTampil, jumlahHari, perluResetKeHariIni, petugasPilihan, pesanTerpotong, ringkasanDaftar, teksKeluar,
-} from './bukuTamu';
+import * as logika from './bukuTamu';
+import { adaFilter, galatRentang, hpTampil, nomorUrut, perluResetFilter, pesanTerpotong, ringkasanDaftar } from './bukuTamu';
 
-const tamu = (o: Partial<TamuBuku> = {}): TamuBuku => ({
-  id: 't', nama: 'A', instansi: null, no_hp: null, bertemu: 'X', tujuan: null,
-  waktu_masuk: '2026-10-08T02:30:00Z', waktu_keluar: null, menemui_petugas_id: null, dicatat_oleh: null, dicatat_nama: null, ...o,
-});
+const SEMUA = { dari: '', sampai: '', q: '' };
 
 describe('rentang', () => {
-  it('jumlahHari menghitung kedua ujung, tahan lintas tahun kabisat', () => {
-    expect(jumlahHari('2026-10-08', '2026-10-08')).toBe(1);
-    expect(jumlahHari('2026-10-01', '2026-10-31')).toBe(31);
-    expect(jumlahHari('2024-01-01', '2024-12-31')).toBe(366);
+  it('galatRentang: tanpa tanggal = semua (valid); satu ujung kosong; terbalik; tanpa batas lama hari', () => {
+    expect(galatRentang('', '')).toBeUndefined();
+    expect(galatRentang('2026-12-01', '')).toBe('Pilih tanggal awal dan akhir.');
+    expect(galatRentang('', '2026-10-08')).toBe('Pilih tanggal awal dan akhir.');
+    expect(galatRentang('2026-10-09', '2026-10-08')).toMatch(/tidak boleh sebelum/);
+    expect(galatRentang('2020-01-01', '2026-12-03')).toBeUndefined();
+    expect(galatRentang('2026-10-08', '2026-10-08')).toBeUndefined();
   });
 
-  it('galatRentang: kosong, terbalik, terlalu panjang; valid = undefined', () => {
-    expect(galatRentang('', '2026-10-08')).toMatch(/Pilih tanggal/);
-    expect(galatRentang('2026-10-09', '2026-10-08')).toMatch(/tidak boleh sebelum/);
-    expect(galatRentang('2025-01-01', '2026-10-08')).toMatch(/366 hari/);
-    expect(galatRentang('2026-01-01', '2026-10-08')).toBeUndefined();
-    expect(galatRentang('2026-10-08', '2026-10-08')).toBeUndefined();
+  it('adaFilter: tanggal atau kata kunci', () => {
+    expect(adaFilter(SEMUA)).toBe(false);
+    expect(adaFilter({ ...SEMUA, q: 'x' })).toBe(true);
+    expect(adaFilter({ dari: '2026-12-01', sampai: '2026-12-01', q: '' })).toBe(true);
+  });
+});
+
+describe('nomorUrut', () => {
+  it('tamu terlama = 1; baris teratas halaman = total - halaman * batas', () => {
+    expect(nomorUrut(120, 0, 50, 0)).toBe(120);
+    expect(nomorUrut(120, 1, 50, 0)).toBe(70);
+    expect(nomorUrut(120, 2, 50, 19)).toBe(1);
   });
 });
 
@@ -31,10 +35,9 @@ describe('tampilan', () => {
     expect(hpTampil(null)).toBe('—');
   });
 
-  it('teksKeluar: null bila belum keluar; jam WIB bila hari sama; tanggal ikut bila beda hari', () => {
-    expect(teksKeluar(tamu())).toBeNull();
-    expect(teksKeluar(tamu({ waktu_keluar: '2026-10-08T05:15:00Z' }))).toMatch(/^12[.:]15 WIB$/);
-    expect(teksKeluar(tamu({ waktu_keluar: '2026-10-09T05:15:00Z' }))).toMatch(/9 Okt 2026, 12[.:]15 WIB/);
+  it('ringkasanDaftar tanpa tanggal: jumlah tercatat, dengan kata kunci bila ada', () => {
+    expect(ringkasanDaftar(3, SEMUA)).toBe('3 tamu tercatat');
+    expect(ringkasanDaftar(3, { ...SEMUA, q: 'Maju' })).toBe('3 tamu tercatat dengan kata kunci "Maju"');
   });
 
   it('ringkasanDaftar menyebut periode dan kata kunci', () => {
@@ -49,23 +52,22 @@ describe('tampilan', () => {
   });
 });
 
-describe('petugasPilihan', () => {
-  it('hanya petugas aktif, nama dirapikan, urut abjad; null -> kosong', () => {
-    const p = (id: string, nama: string, aktif: boolean) => ({ id, nama, role: 'petugas' as const, layanan_id: null, aktif });
-    expect(petugasPilihan([p('1', 'Budi', true), p('2', 'Agus', false), p('3', ' Ani ', true), p('4', '  ', true)])).toEqual([
-      { id: '3', nama: 'Ani' }, { id: '1', nama: 'Budi' },
-    ]);
-    expect(petugasPilihan(null)).toEqual([]);
+describe('perluResetFilter', () => {
+  const f = (dari: string, sampai: string, q = '') => ({ dari, sampai, q });
+  it('tamu baru tidak terlihat bila ada pencarian atau rentang tidak memuat hari ini', () => {
+    expect(perluResetFilter(SEMUA, '2026-10-08')).toBe(false);
+    expect(perluResetFilter(f('2026-10-08', '2026-10-08'), '2026-10-08')).toBe(false);
+    expect(perluResetFilter(f('2026-10-01', '2026-10-31'), '2026-10-08')).toBe(false);
+    expect(perluResetFilter(f('2026-10-01', '2026-10-07'), '2026-10-08')).toBe(true);
+    expect(perluResetFilter(f('2026-10-09', '2026-10-10'), '2026-10-08')).toBe(true);
+    expect(perluResetFilter(f('', '', 'x'), '2026-10-08')).toBe(true);
   });
 });
 
-describe('perluResetKeHariIni', () => {
-  const f = (dari: string, sampai: string, q = '') => ({ dari, sampai, q });
-  it('tamu baru tidak terlihat bila hari ini di luar rentang atau ada pencarian', () => {
-    expect(perluResetKeHariIni(f('2026-10-08', '2026-10-08'), '2026-10-08')).toBe(false);
-    expect(perluResetKeHariIni(f('2026-10-01', '2026-10-31'), '2026-10-08')).toBe(false);
-    expect(perluResetKeHariIni(f('2026-10-01', '2026-10-07'), '2026-10-08')).toBe(true);
-    expect(perluResetKeHariIni(f('2026-10-09', '2026-10-10'), '2026-10-08')).toBe(true);
-    expect(perluResetKeHariIni(f('2026-10-08', '2026-10-08', 'x'), '2026-10-08')).toBe(true);
+describe('fungsi lama dihapus', () => {
+  it('tidak ada lagi catat keluar, pilihan petugas, dan batas hari', () => {
+    for (const nama of ['teksKeluar', 'petugasPilihan', 'perluResetKeHariIni', 'jumlahHari', 'MAKS_HARI_RENTANG']) {
+      expect(nama in logika, nama).toBe(false);
+    }
   });
 });

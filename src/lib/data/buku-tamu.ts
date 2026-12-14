@@ -1,4 +1,5 @@
-// Lapisan data Buku Tamu (UI staf Admin/Front Office). Memanggil API `/api/admin/buku-tamu*`
+// Lapisan data Buku Tamu (UI staf: Admin dan Front Office mencatat dan mengunduh, Petugas Layanan hanya melihat).
+// Memanggil API `/api/admin/buku-tamu*`
 // (kontrak: .tim/audit-petugas-fo/BACKEND-G6.md). Tanpa React dan tanpa toast; tidak pernah melempar:
 // hasilnya Hasil<T> = { data, error: null } | { data: null, error: string }.
 import type { Hasil } from './referensi';
@@ -27,10 +28,10 @@ export interface TamuBuku {
 }
 
 export interface FilterBukuTamu {
-  /** YYYY-MM-DD (WIB), termasuk. */
+  /** YYYY-MM-DD (WIB), termasuk. Kosong keduanya = semua tamu; bila diisi, berpasangan. */
   dari: string;
   sampai: string;
-  /** Kata kunci (nama, asal, yang ditemui); kosong = tanpa pencarian. */
+  /** Kata kunci (nama, asal, yang ditemui, tujuan/keperluan); kosong = tanpa pencarian. */
   q: string;
 }
 
@@ -39,8 +40,7 @@ export interface MasukanTamu {
   instansi: string;
   no_hp: string;
   bertemu: string;
-  menemui_petugas_id?: string;
-  tujuan?: string;
+  tujuan: string;
 }
 
 export interface BerkasUnduhan {
@@ -51,9 +51,9 @@ export interface BerkasUnduhan {
 
 const GALAT_JARINGAN = 'Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.';
 
-/** Query string filter (dipakai daftar dan ekspor). */
+/** Query string filter (dipakai daftar dan ekspor). Tanggal hanya dikirim berpasangan; tanpa tanggal = semua tamu. */
 export function paramFilter(f: FilterBukuTamu): URLSearchParams {
-  const sp = new URLSearchParams({ dari: f.dari, sampai: f.sampai });
+  const sp = new URLSearchParams(f.dari && f.sampai ? { dari: f.dari, sampai: f.sampai } : {});
   if (f.q.trim()) sp.set('q', f.q.trim());
   return sp;
 }
@@ -101,11 +101,6 @@ export async function catatTamu(masukan: MasukanTamu): Promise<Hasil<{ tamu: Tam
   return kirimJson('/api/admin/buku-tamu', 'POST', masukan, 'Gagal mencatat tamu');
 }
 
-/** Catat waktu keluar (waktu server). Mengulang sesudah berhasil mengembalikan waktu pertama. */
-export async function catatKeluar(id: string): Promise<Hasil<{ tamu: { id: string; waktu_keluar: string } }>> {
-  return kirimJson('/api/admin/buku-tamu', 'PATCH', { id }, 'Gagal mencatat waktu keluar');
-}
-
 /** Unduh berkas sesuai filter. Galat server (termasuk audit ekspor gagal) = tanpa berkas. */
 export async function unduhBukuTamu(filter: FilterBukuTamu, format: FormatUnduh): Promise<Hasil<BerkasUnduhan>> {
   const sp = paramFilter(filter);
@@ -120,7 +115,7 @@ export async function unduhBukuTamu(filter: FilterBukuTamu, format: FormatUnduh)
     }
     const blob = await res.blob();
     const nama = /filename="?([^";]+)"?/.exec(res.headers.get('Content-Disposition') ?? '')?.[1]
-      ?? `buku-tamu-${filter.dari}-sd-${filter.sampai}.${format}`;
+      ?? (filter.dari && filter.sampai ? `buku-tamu-${filter.dari}-sd-${filter.sampai}.${format}` : `buku-tamu-semua.${format}`);
     return { data: { blob, nama, terpotong: res.headers.get('X-Rekap-Truncated') === 'true' }, error: null };
   } catch {
     return { data: null, error: GALAT_JARINGAN };

@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import ExcelJS from 'exceljs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ requireStaf: vi.fn(), getServiceClient: vi.fn(), rpc: vi.fn(), from: vi.fn(), insert: vi.fn(), calls: [] as [string, unknown[]][] }));
+const mocks = vi.hoisted(() => ({ requireStaf: vi.fn(), getServiceClient: vi.fn(), rpc: vi.fn(), from: vi.fn(), insert: vi.fn(), namaPetugas: vi.fn(), calls: [] as [string, unknown[]][] }));
 vi.mock('@/lib/akun/server', () => ({ requireStaf: mocks.requireStaf, getServiceClient: mocks.getServiceClient,
   json: (b: unknown, status = 200) => NextResponse.json(b, { status }) }));
 const tamu = {
@@ -24,7 +24,10 @@ function setup(role = 'front_office') {
   mocks.rpc.mockResolvedValue({ data: { id: tamu.id, waktu_keluar: '2026-11-16T03:00:00Z' }, error: null });
   mocks.requireStaf.mockResolvedValue({ me: { id: 'p1', role }, user: { id: 'auth1' }, supabase: { from: mocks.from, rpc: mocks.rpc } });
   mocks.insert.mockResolvedValue({ error: null });
-  mocks.getServiceClient.mockReturnValue({ from: () => ({ insert: mocks.insert }) });
+  mocks.namaPetugas.mockResolvedValue({ data: [{ id: 'p1', nama: 'FO Satu' }], error: null });
+  mocks.getServiceClient.mockReturnValue({
+    from: (t: string) => (t === 'petugas' ? { select: () => ({ in: mocks.namaPetugas }) } : { insert: mocks.insert }),
+  });
 }
 const req = (path = '', method = 'GET', body?: unknown) => new NextRequest(`http://localhost/api/admin/buku-tamu${path}`, {
   method, ...(body ? { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } } : {}),
@@ -41,23 +44,41 @@ describe('Buku Tamu G6 routes', () => {
     expect(mocks.calls).toContainEqual(['range', [10, 19]]);
     expect(mocks.calls.some(([k, a]) => k === 'or' && String(a[0]).includes('Maju'))).toBe(true);
   });
-  it.each(['?dari=2026-02-30', '?dari=2026-11-16&sampai=2026-11-01', '?dari=2020-01-01&sampai=2026-11-16'])('menolak rentang invalid %s', async path => {
+  it('tanpa tanggal = semua tamu: tidak ada batas waktu_masuk, terbaru di atas', async () => {
+    const { GET } = await import('./route');
+    const res = await GET(req());
+    expect(res.status).toBe(200);
+    expect(mocks.calls.some(([k]) => k === 'gte' || k === 'lte')).toBe(false);
+    expect(mocks.calls).toContainEqual(['order', ['waktu_masuk', { ascending: false }]]);
+  });
+  it('rentang panjang (lebih dari 366 hari) kini diterima', async () => {
+    const { GET } = await import('./route');
+    expect((await GET(req('?dari=2020-01-01&sampai=2026-11-16'))).status).toBe(200);
+  });
+  it('pencarian juga mencari keperluan; karakter filter PostgREST dinetralkan', async () => {
+    const { GET } = await import('./route');
+    await GET(req('?q=Maju'));
+    expect(mocks.calls.some(([k, a]) => k === 'or' && String(a[0]).includes('keperluan.ilike.%Maju%'))).toBe(true);
+    mocks.calls.length = 0;
+    await GET(req('?q=' + encodeURIComponent('x),nama.eq.y')));
+    const or = mocks.calls.find(([k]) => k === 'or');
+    expect(String(or?.[1][0])).not.toContain('nama.eq');
+  });
+  it('kata kunci bertitik/berkoma ("PT. Maju", "OSS, NIB") tetap cocok: karakter khusus jadi wildcard satu huruf', async () => {
+    const { GET } = await import('./route');
+    await GET(req('?q=' + encodeURIComponent('PT. Maju')));
+    expect(String(mocks.calls.find(([k]) => k === 'or')?.[1][0])).toContain('asal.ilike.%PT_ Maju%');
+    mocks.calls.length = 0;
+    await GET(req('?q=' + encodeURIComponent('OSS, NIB')));
+    expect(String(mocks.calls.find(([k]) => k === 'or')?.[1][0])).toContain('keperluan.ilike.%OSS_ NIB%');
+  });
+  it.each(['?dari=2026-02-30', '?dari=2026-11-16&sampai=2026-11-01', '?dari=2026-11-01', '?sampai=2026-11-01'])('menolak rentang invalid %s', async path => {
     const { GET } = await import('./route');
     expect((await GET(req(path))).status).toBe(400);
     expect(mocks.from).not.toHaveBeenCalled();
   });
-  it('PATCH memanggil RPC checkout dan hanya menerima field yang diizinkan', async () => {
-    const { PATCH } = await import('./route');
-    const res = await PATCH(req('', 'PATCH', { id: tamu.id }));
-    expect(res.status).toBe(200);
-    expect(mocks.rpc).toHaveBeenCalledWith('buku_tamu_catat_keluar', { p_id: tamu.id, p_waktu_keluar: null });
-    expect((await res.json()).tamu.waktu_keluar).toBe('2026-11-16T03:00:00Z');
-    expect((await PATCH(req('', 'PATCH', { id: tamu.id, nama: 'Berubah' }))).status).toBe(400);
-  });
-  it.each([['TAMU_TIDAK_ADA: x', 404], ['WAKTU_TIDAK_VALID: x', 400], ['FORBIDDEN: x', 403], ['SESI_TIDAK_SAH: x', 401], ['audit gagal', 500]])('PATCH memetakan %s', async (message, status) => {
-    mocks.rpc.mockResolvedValue({ error: { message } });
-    const { PATCH } = await import('./route');
-    expect((await PATCH(req('', 'PATCH', { id: tamu.id }))).status).toBe(status);
+  it('catat keluar dihapus: route tidak lagi mengekspor PATCH', async () => {
+    expect('PATCH' in await import('./route')).toBe(false);
   });
   it.each(['front_office', 'admin'])('ekspor XLSX %s mempertahankan HP, kolom lengkap dan audit tanpa PII', async role => {
     setup(role);
@@ -67,7 +88,8 @@ describe('Buku Tamu G6 routes', () => {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(Buffer.from(await res.arrayBuffer()) as unknown as ExcelJS.Buffer);
     const ws = wb.getWorksheet('Buku Tamu')!;
-    expect(ws.getRow(1).values).toEqual([undefined, 'Waktu masuk (WIB)', 'Waktu keluar (WIB)', 'Nama', 'Asal', 'HP', 'Keperluan', 'Menemui siapa', 'Dicatat oleh']);
+    expect(ws.getRow(1).values).toEqual([undefined, 'No.', 'Waktu masuk (WIB)', 'Nama', 'Asal', 'HP', 'Tujuan/Keperluan', 'Bertemu siapa', 'Dicatat oleh']);
+    expect(ws.getRow(2).values).toContain(1);
     expect(ws.getRow(2).values).toContain("'+6281234567890");
     expect(mocks.insert.mock.calls[0][0]).toMatchObject({ actor_id: 'auth1', actor_role: role, aksi: 'export_xlsx', entitas: 'buku_tamu' });
     expect(JSON.stringify(mocks.insert.mock.calls)).not.toContain(tamu.no_hp);
@@ -89,15 +111,39 @@ describe('Buku Tamu G6 routes', () => {
     expect(res.status).toBe(500);
     expect(res.headers.get('Content-Disposition')).toBeNull();
   });
-  it('petugas dan anonim ditolak pada daftar/checkout/ekspor', async () => {
+  it('ekspor tanpa tanggal: nama berkas "semua" dan audit mencatat dari/sampai null', async () => {
+    const { GET } = await import('./export/route');
+    const res = await GET(req('/export'));
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Disposition')).toContain('buku-tamu-semua.xlsx');
+    expect(JSON.stringify(mocks.insert.mock.calls[0][0])).toContain('"dari":null');
+  });
+  it('petugas boleh melihat daftar, tetapi tidak boleh mengunduh atau mencatat; anonim ditolak', async () => {
     setup('petugas');
-    const { GET, PATCH } = await import('./route');
+    const { GET, POST } = await import('./route');
     const { GET: ekspor } = await import('./export/route');
-    expect((await GET(req())).status).toBe(403);
-    expect((await PATCH(req('', 'PATCH', { id: tamu.id }))).status).toBe(403);
+    expect((await GET(req())).status).toBe(200);
     expect((await ekspor(req('/export'))).status).toBe(403);
+    expect((await POST(req('', 'POST', { nama: 'Budi Santoso' }))).status).toBe(403);
     mocks.requireStaf.mockResolvedValue({ res: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) });
     expect((await ekspor(req('/export'))).status).toBe(401);
-    expect(mocks.from).not.toHaveBeenCalled();
+    expect((await GET(req())).status).toBe(401);
+  });
+  it('nama pencatat yang tertutup RLS (petugas) dilengkapi dari server', async () => {
+    setup('petugas');
+    mocks.from.mockImplementation(() => chain({ data: [{ ...tamu, pencatat: null }], error: null, count: 1 }));
+    const { GET } = await import('./route');
+    const res = await GET(req());
+    expect((await res.json()).items[0].dicatat_nama).toBe('FO Satu');
+    expect(mocks.namaPetugas).toHaveBeenCalledWith('id', ['p1']);
+  });
+  it('service client tidak tersedia: daftar tetap tampil, nama pencatat kosong', async () => {
+    setup('petugas');
+    mocks.from.mockImplementation(() => chain({ data: [{ ...tamu, pencatat: null }], error: null, count: 1 }));
+    mocks.getServiceClient.mockReturnValue(null);
+    const { GET } = await import('./route');
+    const res = await GET(req());
+    expect(res.status).toBe(200);
+    expect((await res.json()).items[0].dicatat_nama).toBeNull();
   });
 });

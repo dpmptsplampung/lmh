@@ -83,12 +83,13 @@ for (const [who, ids] of Object.entries(ht)) {
   cek(`tiket terlihat oleh ${who}: [${ids.join(',')}]`, sama(s, ids.map(tid)), 'dapat: ' + ur(s));
 }
 
-// ---- buku_tamu: FO biasa hanya buku tamu yang ia catat atau yang terbuka; Koordinator/admin semua
+// ---- buku_tamu: dibaca semua staf (Admin, FO, Petugas Layanan); pengunjung/anon tidak
 console.log('buku_tamu (SENGAJA tidak dibatasi antar-FO, keputusan pemilik; pencatat ditandai di UI):');
 const bt = await pg("INSERT INTO buku_tamu(nama, menemui_siapa) VALUES ('Tamu Satu', 'Kabid') RETURNING id");
 cek('seed buku_tamu', bt.ok, JSON.stringify(bt));
 cek('FO membaca buku tamu bersama (perilaku buku tamu = meja FO bersama)', (await lihat('fo1', 'buku_tamu')).size === 1);
-cek('petugas layanan TIDAK membaca buku tamu', (await lihat('p1', 'buku_tamu')).size === 0);
+// 2026-12-03 (migrasi 202612030001, keputusan pemilik): Buku Tamu dibaca semua staf, termasuk Petugas Layanan.
+cek('petugas layanan membaca buku tamu (semua staf, 202612030001)', (await lihat('p1', 'buku_tamu')).size === 1);
 cek('pengunjung/anon TIDAK membaca buku tamu', (await lihat('v1', 'buku_tamu')).size === 0 && (await lihat('anon', 'buku_tamu')).size === 0);
 
 // ---- chat_sesi

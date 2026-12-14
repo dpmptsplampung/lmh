@@ -21,7 +21,7 @@
 | Registrasi walk-in | ✓ | ✓ | ✗ | ✗ | ✗ |
 | Layani antrean (klik layani/selesai) | ✓ | ✓ | `S` | ✗ | ✗ |
 | Panggil ulang nomor | ✓ | ✓ | `S` | ✗ | ✗ |
-| Buku tamu | ✓ | ✓ | ✗ | ✗ | ✗ |
+| Buku tamu (lihat; mencatat dan unduh hanya admin/FO, sejak 2026-12-03) | ✓ | ✓ | lihat saja | ✗ | ✗ |
 | Balas live chat | ✓ | ✓ (takeover semua) | `S` | ✗ | ✗ |
 | Kelola FAQ | ✓ (semua layanan + FAQ umum) | ✓ **hanya FAQ umum** (`layanan_id` NULL; M-202610130001, diterapkan 2026-10-13) | `S` (FAQ layanannya; FAQ umum tidak terjangkau) | ✗ | ✗ |
 | Unggah dokumen peraturan | ✓ | ✗ | `S` | ✗ | ✗ |
@@ -51,7 +51,7 @@
 | Catat absensi | `absensi_petugas` | `absensi_staff_*` (perluas) | FO/Admin semua; petugas `INSERT` hanya `petugas_id = diri sendiri` + `sumber='petugas_ajukan'` |
 | Registrasi walk-in | `kunjungan`, `tiket_antrean` | `kunjungan_insert_public`, `tiket_insert_public` | publik/FO dapat membuat |
 | Layani antrean | `tiket_antrean` | `tiket_staff_update` | `admin/fo` ATAU `layanan_id = get_my_layanan_id()` |
-| Buku tamu | `buku_tamu` | `buku_tamu_fo_admin_all` | `get_my_role() IN ('admin','front_office')` |
+| Buku tamu | `buku_tamu` | `buku_tamu_staff_select` (202612030001) + insert/update/delete dari 202611160003 | baca: `sesi_valid() AND peran_saya() IN ('admin','front_office','petugas')`; tulis: admin/FO |
 | Balas live chat | `chat_sesi`, `chat_pesan` | perluas `chat_*` | FO `IN ('admin','front_office')`; petugas `layanan_id = get_my_layanan_id()` |
 | Kelola FAQ | `faq_knowledge_base` | `faq_petugas_all` (ada; dipersempit ke peran petugas, M-202610130002) + `faq_admin_all` (ada) + `faq_fo_umum` (baru, M-202610130001) | petugas `layanan_id = get_my_layanan_id() AND get_my_role() = 'petugas'` (hanya peran petugas; FO ber-`layanan_id` tidak lolos; baris umum `layanan_id` NULL tidak terjangkau: `NULL = x` bukan true); FO `layanan_id IS NULL AND get_my_role() = 'front_office'` (USING dan WITH CHECK); admin semua. Bot (`match_faq_teks`, `match_faq`) mencari FAQ layanan + FAQ umum |
 | Unggah dokumen | `dokumen_peraturan`, `dokumen_potongan` | `dokumen_staff_write`, `potongan_staff_write` | admin ATAU `layanan_id = get_my_layanan_id()` |
@@ -80,7 +80,7 @@
 | `/admin/absensi` | ✓ | ✓ | `S` (ajukan) | ✗ | ✗ |
 | `/admin/scan` | ✓ | ✓ | ✗ | ✗ | ✗ |
 | `/admin/kunjungan` | ✓ | ✓ | ✗ | ✗ | ✗ |
-| `/admin/buku-tamu` (baru) | ✓ | ✓ | ✗ | ✗ | ✗ |
+| `/admin/buku-tamu` (baru; petugas: `/petugas/buku-tamu`, lihat saja, sejak 2026-12-03) | ✓ | ✓ | lihat saja | ✗ | ✗ |
 | `/admin/chat` | ✓ | ✓ (takeover) | `S` | ✗ | ✗ |
 | `/admin/chat/faq` | ✓ | ✓ (hanya FAQ umum) | `S` | ✗ | ✗ |
 | `/admin/chat/ai-log` | ✓ | ✗ | ✗ | ✗ | ✗ |

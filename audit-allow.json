@@ -1,3 +1,9 @@
 {
-  "pengecualian": []
+  "pengecualian": [
+    {
+      "id": "GHSA-2756-j7rr-9464",
+      "alasan": "unzipper 0.10.14 masuk produksi lewat exceljs 4.4.0 (versi terbaru), yang mengunci unzipper ^0.10.11; perbaikan yang ditawarkan npm adalah turun ke exceljs 1.7.0 (semver-major mundur), tidak layak. Zip Slip hanya terjadi saat mengekstrak arsip ke disk; aplikasi hanya memakai exceljs untuk MENULIS berkas XLSX (tidak ada xlsx.read/xlsx.load atau impor unzipper di src/ maupun scripts/, hanya di test). Keputusan pemilik 2026-12-14. Kaji ulang: exceljs yang mendukung unzipper >=0.12.5, atau override unzipper yang sudah diuji.",
+      "tenggat": "2027-01-14"
+    }
+  ]
 }

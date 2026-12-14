@@ -142,6 +142,7 @@ export const FORWARD_MIGRATION_FILES = [
   '202611190004_nav_lencana_investasi.sql',
   '202611190005_ipro_gambar_atomik.sql',
   '202611240001_investment_gallery_publik.sql',
+  '202612030001_buku_tamu_baca_semua_staf.sql',
 ] as const;
 
 export function listMigrationFiles(): string[] {
