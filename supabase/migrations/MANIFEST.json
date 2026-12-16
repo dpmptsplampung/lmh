@@ -136,6 +136,7 @@
     "202611190004_nav_lencana_investasi.sql": "b1f0a57e1012dfd3d400e6c8cf11864893006ac9cbd3efdcbb418b4683cc8599",
     "202611190005_ipro_gambar_atomik.sql": "3e8bf7b62993f77ecfa25ae27a058bba00768c437aa7adee6cbb6e0457258fdc",
     "202611240001_investment_gallery_publik.sql": "ccef24460982138b3c710c55aad1808097359aba26f7704962bbce653092c781",
-    "202612030001_buku_tamu_baca_semua_staf.sql": "295b416b591d8420082c0fd59bc242c6a7f11fd5ad30069d0904c713f88571db"
+    "202612030001_buku_tamu_baca_semua_staf.sql": "295b416b591d8420082c0fd59bc242c6a7f11fd5ad30069d0904c713f88571db",
+    "202612160001_standar_pelayanan_baca_publik.sql": "5f4337e5dcca29eb21c69980cadc89a86e074d91fc6f263ee0cfa620b3a24300"
   }
 }
